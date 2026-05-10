@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- Blue rounded background -->
+  <rect width="32" height="32" rx="7" fill="#2563EB"/>
+  <!-- White airplane pointing top-right (like reference icon) -->
+  <path
+    transform="translate(16,16) rotate(-40)"
+    d="M0,-11 C1,-11 2.5,-9 2.5,-7 L2.5,0 L7,3 L7,4.5 L2.5,3.5 L2.5,7 L4.5,8.5 L4.5,9.5 L0,8.5 L-4.5,9.5 L-4.5,8.5 L-2.5,7 L-2.5,3.5 L-7,4.5 L-7,3 L-2.5,0 L-2.5,-7 C-2.5,-9 -1,-11 0,-11 Z"
+    fill="white"
+  />
+</svg>
