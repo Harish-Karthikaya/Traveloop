@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { MapPin, Clock, DollarSign, ChevronDown, ChevronUp, ArrowDown, Calendar, Loader2 } from 'lucide-react';
-import { fetchTrip, fetchSections } from '../../lib/db';
+import { MapPin, Clock, DollarSign, ChevronDown, ChevronUp, ArrowDown, Calendar, Loader2, Trash2 } from 'lucide-react';
+import { fetchTrip, fetchSections, deleteTrip } from '../../lib/db';
 import { formatCurrency } from '../../lib/utils';
 
 function SectionCard({ section, expanded, onToggle, index }) {
@@ -65,6 +65,8 @@ export default function ItineraryViewPage() {
   const [sections, setSections] = useState([]);
   const [expandedSections, setExpandedSections] = useState({});
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!tripId) return;
@@ -85,6 +87,18 @@ export default function ItineraryViewPage() {
     setExpandedSections((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const handleDelete = async () => {
+    if (!window.confirm(`Delete "${trip.title}"? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      await deleteTrip(tripId);
+      navigate('/trips');
+    } catch (e) {
+      console.error(e);
+      setDeleting(false);
+    }
+  };
+
   const totalCost = sections.reduce((sum, s) => sum + (parseFloat(s.budget) || 0), 0);
 
   if (loading) {
@@ -97,13 +111,21 @@ export default function ItineraryViewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="page-title">Itinerary: {trip.title}</h1>
           <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
             {sections.length} stages · {trip.destination || 'Multiple Locations'} · {formatCurrency(totalCost)} estimated
           </p>
         </div>
+        <button 
+          onClick={handleDelete} 
+          disabled={deleting}
+          className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors flex-shrink-0"
+        >
+          {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+          Delete Trip
+        </button>
       </div>
 
       <div className="space-y-4">

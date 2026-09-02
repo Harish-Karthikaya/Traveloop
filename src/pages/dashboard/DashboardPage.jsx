@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlusCircle, MapPin, Calendar, DollarSign, ChevronRight, Star, MoreHorizontal, Briefcase, Map, CheckSquare, FileText, Users, Loader2 } from 'lucide-react';
+import { PlusCircle, MapPin, Calendar, DollarSign, ChevronRight, Star, MoreHorizontal, Briefcase, Map, CheckSquare, FileText, Users, Loader2, Trash2 } from 'lucide-react';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { useApp } from '../../context/AppContext';
-import { fetchTrips, fetchDashboardStats } from '../../lib/db';
+import { fetchTrips, fetchDashboardStats, deleteTrip } from '../../lib/db';
 import { popularDestinations, trips as mockTripsData, budgetOverview } from '../../data/mockData';
 import { formatCurrency } from '../../lib/utils';
 
@@ -25,10 +25,23 @@ function TripDateBadge({ date }) {
   );
 }
 
-function UpcomingTripCard({ trip }) {
+function UpcomingTripCard({ trip, onDelete }) {
   const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDelete = async (e) => {
+    e.stopPropagation();
+    if (trip.isMock) {
+      alert("This is example data. You can only delete trips you've created!");
+      return;
+    }
+    if (!window.confirm(`Delete "${trip.title}"?`)) return;
+    setDeleting(true);
+    await onDelete(trip.id);
+  };
+
   return (
-    <div className="card overflow-hidden cursor-pointer hover:shadow-card-hover transition-shadow group" onClick={() => navigate(`/trips/${trip.id}`)}>
+    <div className="card overflow-hidden cursor-pointer hover:shadow-card-hover transition-shadow group relative" onClick={() => navigate(`/trips/${trip.id}`)}>
       <div className="relative h-40 bg-slate-200 dark:bg-slate-700 overflow-hidden">
         {trip.cover_image ? (
           <img src={trip.cover_image} alt={trip.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onError={(e) => { e.target.style.display='none'; }} />
@@ -38,9 +51,18 @@ function UpcomingTripCard({ trip }) {
           </div>
         )}
         {trip.start_date && <TripDateBadge date={trip.start_date} />}
+        
+        <button 
+          onClick={handleDelete}
+          disabled={deleting}
+          className="absolute top-2 left-2 p-1.5 bg-white/90 dark:bg-slate-800/90 backdrop-blur-sm rounded-lg text-red-500 opacity-0 group-hover:opacity-100 transition-all hover:bg-white dark:hover:bg-slate-800 shadow-sm z-10"
+          title="Delete Trip"
+        >
+          {deleting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Trash2 className="w-3.5 h-3.5" />}
+        </button>
       </div>
       <div className="p-3">
-        <h3 className="font-semibold text-slate-900 dark:text-white text-sm">{trip.title}</h3>
+        <h3 className="font-semibold text-slate-900 dark:text-white text-sm truncate">{trip.title}</h3>
         <div className="mt-1.5 space-y-1">
           {trip.destination && (
             <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -93,7 +115,8 @@ export default function DashboardPage() {
             start_date: t.startDate,
             budget: t.budget,
             cover_image: t.coverImage,
-            status: t.status
+            status: t.status,
+            isMock: true
           })));
         }
 
@@ -113,6 +136,19 @@ export default function DashboardPage() {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [session]);
+
+  const handleDeleteTrip = async (id) => {
+    try {
+      await deleteTrip(id);
+      setTrips(prev => prev.filter(t => t.id !== id));
+      // Refresh stats
+      const uid = session.user.id;
+      const statsData = await fetchDashboardStats(uid);
+      setStats(statsData);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const upcomingTrips = trips.filter((t) => t.status === 'planned' || t.status === 'upcoming');
   const hasRealExpenses = stats && stats.totalSpent > 0;
@@ -163,7 +199,7 @@ export default function DashboardPage() {
               <div className="flex items-center justify-center py-12"><Loader2 className="w-6 h-6 animate-spin text-primary-500" /></div>
             ) : upcomingTrips.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {upcomingTrips.slice(0, 3).map((trip) => <UpcomingTripCard key={trip.id} trip={trip} />)}
+                {upcomingTrips.slice(0, 3).map((trip) => <UpcomingTripCard key={trip.id} trip={trip} onDelete={handleDeleteTrip} />)}
               </div>
             ) : (
               <div className="text-center py-10">
